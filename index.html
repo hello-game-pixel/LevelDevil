@@ -49,6 +49,79 @@
 
   <!-- Main game build -->
   <script src="Level Devil.js"></script>
+	<script>
+// ——— put at the bottom of your <body>, or paste into DevTools console ———
+
+(function () {
+  // Keyboard shortcut handling (Cmd on Mac, Ctrl on Windows/Linux)
+  document.addEventListener('keydown', function (e) {
+    // Cmd/Ctrl + 8 = EXPORT
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key === '8') {
+      e.preventDefault();
+      exportSave();
+    }
+    // Cmd/Ctrl + 9 = IMPORT
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key === '9') {
+      e.preventDefault();
+      importSave();
+    }
+  });
+
+  function exportSave() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      data[key] = localStorage.getItem(key);
+    }
+
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+
+    const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 17);
+    a.href = url;
+    a.download = 'save-' + stamp + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    console.log('[Save Manager] Exported ' + Object.keys(data).length + ' localStorage keys.');
+  }
+
+  function importSave() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json,.json';
+
+    input.onchange = function () {
+      const file = input.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function () {
+        try {
+          const data = JSON.parse(reader.result);
+          for (const key in data) {
+            if (Object.prototype.hasOwnProperty.call(data, key)) {
+              localStorage.setItem(key, String(data[key]));
+            }
+          }
+          console.log('[Save Manager] Imported ' + Object.keys(data).length + ' keys. Reloading…');
+          location.reload();
+        } catch (err) {
+          alert('Import failed: not a valid save file.');
+          console.error(err);
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    input.click();
+  }
+})();
+</script>
+
+
 </head>
 
 <body>
